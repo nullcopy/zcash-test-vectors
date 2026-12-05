@@ -40,7 +40,12 @@ class ZakuraInteroperabilityTests(unittest.TestCase):
             for (kind, variant, old), (new_kind, new_variant, new) in zip(effects, new_effects):
                 self.assertEqual((kind, variant), (new_kind, new_variant))
                 has_inputs = kind == 0 and bool(source.transparent_effects(old)[0])
-                self.assertEqual(new, old + old_header[12:16] if has_inputs else old)
+                if kind == 1:
+                    value = int.from_bytes(old[12:20], "little")
+                    deposits = b"\x01\x00" + old[12:20] if value else b"\x00"
+                    self.assertEqual(new, old[:12] + deposits + old[20:])
+                else:
+                    self.assertEqual(new, old + old_header[12:16] if has_inputs else old)
 
 
 if __name__ == "__main__":

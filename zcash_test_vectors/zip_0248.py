@@ -14,7 +14,7 @@ from .output import render_args, render_tv
 # ZIP 248 draft revision defining the digest encodings implemented below.
 SPEC = (
     "https://raw.githubusercontent.com/zcash/zips/"
-    "c235d3fd6bf735ad6d7aacf015167c25a6660207/zips/zip-0248.rst"
+    "d9a4404fa35331f41c07dba34a0cd7aabad74dc2/zips/zip-0248.rst"
 )
 # Provisional identifiers and header fields used by the Rust fixtures.
 VERSION = 0x80000007
@@ -238,10 +238,12 @@ def orchard_auth(spend_sigs, proof_byte=0xAA, ironwood=False):
     )
 
 
-def coinbase(signals=()):
+def coinbase(signals=(), deposits=((0, 31_250_000),)):
     """T.3.1, with the exact multi_signal_coinbase fixture inputs."""
     preimage = (
-        le(123_456, 4) + le(312_500_000, 8) + le(31_250_000, 8)
+        le(123_456, 4) + le(312_500_000, 8)
+        + compact_size(len(deposits))
+        + b"".join(compact_size(identifier) + le(value, 8) for identifier, value in deposits)
         + vector(b"miner") + compact_size(len(signals))
         + b"".join(bytes(signal) for signal in signals)
     )
@@ -453,10 +455,10 @@ EXPECTED = {
     "orchard.auth": "c2175c1e2aeba736e72f4a825a9208e04083959a1086fe5183e6cbf566024209",
     "ironwood.txid": "36dfd5dada3970afdce3075d605b84f5b087bcdf4c6fb4322212bd9345acfee2",
     "ironwood.auth": "57079939a115f14c962e5db9173f1a70b8655835343353d46ea0004b7a77e924",
-    "coinbase.effects-leaf": "46ceb73aec96091718b895e0d8827e0e572e8cf167bde5c729393559ff4ee266",
-    "coinbase.txid": "d114b20ed2d61dbe705f066a6a327814a0733d5f9f0f2ba654665d53abdfe519",
-    "coinbase-signals.effects-leaf": "0c44da6933fba7caf184dbc6f6f17aa19cf50bd1d466f07d5cfa088247c432fe",
-    "coinbase-signals.txid": "682b664d1d0acfa82545bbe90e8c52403d5341cf28a841bf3342462dbf4a65dd",
+    "coinbase.effects-leaf": "a0adf893950e0417b36dad17b792cd277b290e26065ad23f4ef523d1b7321beb",
+    "coinbase.txid": "38e8babc30a756429d41c65c050654d17efcee86b652352b417dfc0322e821da",
+    "coinbase-signals.effects-leaf": "bed6bf7ec7a7404d88b97e77e7851278dfefc6b0b46da8d5c325919f7c28e26f",
+    "coinbase-signals.txid": "a207954e9430b2dfa87e278204e508e8f01281fd614d5d5126baed68a74bbb57",
     "unknown-indexer.txid": "939130484ab1020a8b48e0bcabc9b107dd0e7e1bbd1f2f81e17a39ffb9a18ea7",
     "unknown-indexer.auth": "63ffe5f3ffdecda1785d62fbcb0095b59c250c2916747f7bea373e0e9c4ea24e",
     "unknown-keys.txid": "c85f2b05a775714542b6577a99dccb06a0f7d309d3b073909c3909054a5c3b1f",

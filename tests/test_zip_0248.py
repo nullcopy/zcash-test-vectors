@@ -55,6 +55,19 @@ class Zip248VectorsTests(unittest.TestCase):
             )),
         )
 
+    def test_coinbase_deposit_map_preimages(self):
+        for deposits in ((), ((0, 31_250_000),), ((0, 20_000_000), (1, 11_250_000)),
+                         ((253, 31_250_000),)):
+            preimage = (
+                vectors.le(123_456, 4) + vectors.le(312_500_000, 8)
+                + vectors.compact_size(len(deposits))
+                + b"".join(vectors.compact_size(i) + vectors.le(v, 8) for i, v in deposits)
+                + b"\x05miner\x00"
+            )
+            self.assertEqual(vectors.coinbase(deposits=deposits),
+                             vectors.h(b"ZTxIdCoinbasHash", preimage))
+        self.assertNotEqual(vectors.coinbase(), vectors.coinbase(deposits=((1, 31_250_000),)))
+
     def test_transparent_lock_time_is_committed_only_with_inputs(self):
         lock_time = 0x01020304
         prevout = vectors.outpoint(1, 2)

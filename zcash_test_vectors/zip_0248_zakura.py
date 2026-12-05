@@ -39,20 +39,24 @@ def encode(oracle, header, deltas, effects, auths):
 
 
 def bridge(oracle, tx):
-    """Move lock time and substitute the local identifiers; preserve all other fields."""
+    """Adapt identifiers, lock time, and the scalar deferred-pool deposit."""
     header, _, deltas, effects, auths = oracle.parse(tx)
     version, _, _, lock_time, expiry = struct.unpack("<IIIII", header)
     adapted = []
     for t, v, payload in effects:
         if t == 0 and oracle.transparent_effects(payload)[0]:
             payload += struct.pack("<I", lock_time)
+        if t == 1:
+            value = struct.unpack("<Q", payload[12:20])[0]
+            deposits = oracle.cs(1) + oracle.cs(0) + struct.pack("<Q", value) if value else oracle.cs(0)
+            payload = payload[:12] + deposits + payload[20:]
         adapted.append((t, v, payload))
     header = struct.pack("<IIII", version, VERSION_GROUP_ID, BRANCH_ID, expiry)
     return encode(oracle, header, deltas, adapted, auths)
 
 
 def current_draft_oracle():
-    """Apply only lock-time relocation and the corresponding hash personalizations."""
+    """Apply the explicit current-draft wire and commitment adjustments."""
     oracle = load_oracle()
     old_parse = oracle.parse
     old_transparent = oracle.transparent_effects
@@ -82,9 +86,31 @@ def current_draft_oracle():
             person = b"ZTxIdHeadersH_v7"
         return old_hash(person, data)
 
+    def coinbase_digest(payload, check_values=False):
+        r = oracle.R(payload)
+        height, subsidy = r.u32(), r.u64()
+        deposits = [(r.cs(), r.u64()) for _ in range(r.cs())]
+        data = r.take(r.cs())
+        n = r.cs()
+        signals = r.take(2 * n)
+        if n:
+            r.take(16)
+        r.done()
+        if check_values:
+            max_money = 21_000_000 * 100_000_000
+            assert 1 <= height <= 2**32 - 1 and subsidy <= max_money
+            assert all(1 <= value <= max_money for _, value in deposits)
+            assert sum(value for _, value in deposits) <= subsidy
+            assert all(a[0] < b[0] for a, b in zip(deposits, deposits[1:]))
+            assert all(identifier in (0, 1) for identifier, _ in deposits)
+            assert len(data) <= 94 and n <= 256
+            assert all(a < b for a, b in zip(signals[0::2], signals[2::2]))
+        return old_hash(b"ZTxIdCoinbasHash", payload)
+
     oracle.parse = parse
     oracle.transparent_effects = transparent
     oracle.transparent_effects_digest = transparent_digest
+    oracle.coinbase_effects_digest = coinbase_digest
     oracle.H = hash_current
     return oracle
 

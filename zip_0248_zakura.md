@@ -26,16 +26,19 @@ and correspond positionally to the digest list. Tests compare all fields with th
 checked-in JSON output.
 
 The revisions do not have the same wire format. The adaptation follows
-`zcash/zips` revision `c235d3fd6bf735ad6d7aacf015167c25a6660207`
-(proposed ZIP change [#1497](https://github.com/zcash/zips/pull/1497)).
+`zcash/zips` revision `d9a4404fa35331f41c07dba34a0cd7aabad74dc2`.
 The adapter:
 
 - substitutes provisional version-group `0x6e755f38` and branch `0xfffffffb` IDs;
 - moves lock time out of the common header and into transparent effecting data
   exactly when transparent inputs exist;
 - uses `ZTxIdHeadersH_v7` and `ZTxIdTranspaH_v7`.
+- translates the scalar coinbase deposit into an empty map when zero, or a
+  single deposit into lockbox identifier 0 otherwise; the coinbase hash domain
+  remains `ZTxIdCoinbasHash`.
 
-All other bundle payloads, value deltas, authorizing bytes, previous-output values,
+Non-coinbase bundle payloads apart from transparent lock time, value deltas,
+authorizing bytes, previous-output values,
 scripts, and signature positions are preserved. The frozen proofs and signatures
 are not valid; these are digest and structural/transaction-local checks, not proof
 verification or network compatibility evidence.
@@ -52,6 +55,9 @@ It compares our bundle commitments with Zakura's native implementations by
 supplying our digests to its envelope combiner. For transparent effects, it
 compares the unchanged prevout, sequence, and output digests through the reference
 draft's transparent root. It compares all authorizing bundle digests directly.
+Coinbase comparison uses an explicit projection back to the reference's scalar
+format; the new deposit-map commitment is checked against the adapted Python
+oracle, not claimed as direct interoperability with the old implementation.
 Zakura's native roots must also match its original frozen expectations.
 Both validators must accept every source vector and reject matching mutations for
 null prevouts, disabled Orchard-family bundles, coinbase Orchard actions, and
