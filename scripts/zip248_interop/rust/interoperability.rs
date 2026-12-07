@@ -154,15 +154,18 @@ fn live_implementations_agree_on_bundle_digests() {
                     legacy.extend_from_slice(&value.to_le_bytes());
                     zcash_encoding::Vector::write_bytes(&mut legacy, coinbase.coinbase_data())
                         .unwrap();
-                    CompactSize::write(&mut legacy, coinbase.miner_signals().len()).unwrap();
-                    for signal in coinbase.miner_signals() {
-                        legacy.extend_from_slice(&[
-                            signal.signal_code().to_u8(),
-                            signal.level_of_support().to_u8(),
-                        ]);
-                    }
-                    if let Some(poll) = coinbase.poll_digest() {
-                        legacy.extend_from_slice(poll.as_bytes());
+                    match coinbase.miner_signals() {
+                        Some(miner_signals) => {
+                            CompactSize::write(&mut legacy, miner_signals.signals().len()).unwrap();
+                            for signal in miner_signals.signals() {
+                                legacy.extend_from_slice(&[
+                                    signal.signal_code().to_u8(),
+                                    signal.level_of_support().to_u8(),
+                                ]);
+                            }
+                            legacy.extend_from_slice(miner_signals.poll_digest().as_bytes());
+                        }
+                        None => CompactSize::write(&mut legacy, 0).unwrap(),
                     }
                     assert_eq!(legacy, bundle.data);
                     Ok(Params::new()
