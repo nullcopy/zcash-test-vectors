@@ -29,9 +29,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
-      # Baseline implementing this draft. Manual runs must select an explicit SHA.
+      # Pinned librustzcash source. Manual runs must select an explicit SHA.
       LIBRUSTZCASH_REPOSITORY: ${{ inputs.librustzcash_repository || 'zcash/librustzcash' }}
-      LIBRUSTZCASH_REVISION: ${{ inputs.librustzcash_revision || 'c7eef2e35e28fdfeb42f323fb4f9f3540ffacd97' }}
+      LIBRUSTZCASH_REVISION: ${{ inputs.librustzcash_revision || '4e5043ddc84ddfa3c8dae5869f07883e8d0a344f' }}
       RUSTUP_TOOLCHAIN: stable
     steps:
       - name: Validate source selection

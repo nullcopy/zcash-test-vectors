@@ -54,8 +54,8 @@ The runner requires an explicit librustzcash source checkout; all four direct
 librustzcash crate dependencies use absolute paths into that checkout. It logs
 the source SHA and working-tree status and checks that its offline fixtures
 match this repository before running Cargo with the checked-in lockfile.
-There is no fallback to a published librustzcash crate. Baseline source is
-`zcash/librustzcash` commit `c7eef2e35e28fdfeb42f323fb4f9f3540ffacd97`;
+There is no fallback to a published librustzcash crate. The workflow pins
+`zcash/librustzcash` commit `4e5043ddc84ddfa3c8dae5869f07883e8d0a344f`;
 select a new checkout explicitly when testing another implementation revision.
 
 This unpublished test crate requires Rust 1.97 or newer because the
@@ -87,12 +87,12 @@ interpreter accepts the signature without the v7 flag and rejects it with
 `SigHashAllOnly`.
 
 The dedicated ZIP 248 interoperability workflow runs these live checks on relevant
-companion pull requests against the explicit baseline SHA. Manual runs select a
+companion pull requests against the pinned source SHA. Manual runs select a
 public librustzcash repository and full commit SHA; use this to check a proposed
 source update. The workflow does not run on `pull_request_target`, persist Git
 credentials, or expose repository secrets to either implementation. Actions and
-reference dependencies are pinned. Updating the baseline requires an explicit
-workflow change; a passing baseline run does not validate a different source SHA.
+reference dependencies are pinned. Updating the source pin requires an explicit
+workflow change; a passing run does not validate a different source SHA.
 
 These tests exercise the consumer's script-enforcement responsibility using
 Zakura's interpreter. They do not add that flag to the production `zcash_script`
