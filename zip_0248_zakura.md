@@ -45,11 +45,27 @@ verification or network compatibility evidence.
 
 ## Live implementation and interpreter checks
 
-The separate live Rust checks are maintained in `zcash/librustzcash` under
-`scripts/zip248_interop/rust/`. That unpublished test crate requires Rust 1.97 or newer because the
+```sh
+python3 scripts/zip248_interop/run.py --librustzcash /path/to/librustzcash
+```
+
+The live Rust checks are maintained here under `scripts/zip248_interop/rust/`.
+The runner requires an explicit librustzcash source checkout; all four direct
+librustzcash crate dependencies use absolute paths into that checkout. It logs
+the source SHA and working-tree status and checks that its offline fixtures
+match this repository before running Cargo with the checked-in lockfile.
+There is no fallback to a published librustzcash crate. Baseline source is
+`zcash/librustzcash` commit `c7eef2e35e28fdfeb42f323fb4f9f3540ffacd97`;
+select a new checkout explicitly when testing another implementation revision.
+
+This unpublished test crate requires Rust 1.97 or newer because the
 pinned Zakura crates require it. It has its own lockfile and does not change the
 consumer's MSRV or production dependencies. Its first build fetches the pinned
-reference crates.
+reference crates. It uses the unmodified original vectors and the generated
+adapted corpus from this repository, not a reference checkout in librustzcash.
+The interpreter regressions are adapted from the pinned revision's
+`crates/zcash_script/src/interpreter.rs`, under Apache-2.0; the copyright notice
+and license are in `zcash_test_vectors/zip_0248_data/zakura/`.
 
 It compares our bundle commitments with Zakura's native implementations by
 supplying our digests to its envelope combiner. For transparent effects, it
@@ -71,7 +87,12 @@ interpreter accepts the signature without the v7 flag and rejects it with
 `SigHashAllOnly`.
 
 The dedicated ZIP 248 interoperability workflow runs these live checks on relevant
-pull requests and can also be started manually.
+companion pull requests against the explicit baseline SHA. Manual runs select a
+public librustzcash repository and full commit SHA; use this to check a proposed
+source update. The workflow does not run on `pull_request_target`, persist Git
+credentials, or expose repository secrets to either implementation. Actions and
+reference dependencies are pinned. Updating the baseline requires an explicit
+workflow change; a passing baseline run does not validate a different source SHA.
 
 These tests exercise the consumer's script-enforcement responsibility using
 Zakura's interpreter. They do not add that flag to the production `zcash_script`

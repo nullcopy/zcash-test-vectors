@@ -1,0 +1,67 @@
+name: ZIP 248 interoperability
+
+permissions:
+  contents: read
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/zip248-interop.yml'
+      - 'scripts/zip248_interop/**'
+      - 'zcash_test_vectors/zip_0248*'
+      - 'zcash_test_vectors/zip_0248_data/**'
+      - 'test-vectors/**/zip_0248*'
+      - 'tests/test_zip_0248*'
+  workflow_dispatch:
+    inputs:
+      librustzcash_repository:
+        description: Public librustzcash repository to test
+        default: zcash/librustzcash
+        required: true
+        type: string
+      librustzcash_revision:
+        description: Full 40-character librustzcash commit SHA to test
+        required: true
+        type: string
+
+jobs:
+  zakura:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      # Baseline implementing this draft. Manual runs must select an explicit SHA.
+      LIBRUSTZCASH_REPOSITORY: ${{ inputs.librustzcash_repository || 'zcash/librustzcash' }}
+      LIBRUSTZCASH_REVISION: ${{ inputs.librustzcash_revision || 'c7eef2e35e28fdfeb42f323fb4f9f3540ffacd97' }}
+      RUSTUP_TOOLCHAIN: stable
+    steps:
+      - name: Validate source selection
+        shell: bash
+        run: |
+          [[ "$LIBRUSTZCASH_REVISION" =~ ^[0-9a-f]{40}$ ]]
+          [[ "$LIBRUSTZCASH_REPOSITORY" =~ ^[a-zA-Z0-9_.-]+/[a-zA-Z0-9_.-]+$ ]]
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: vectors
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ env.LIBRUSTZCASH_REPOSITORY }}
+          ref: ${{ env.LIBRUSTZCASH_REVISION }}
+          path: librustzcash
+          persist-credentials: false
+      - name: Verify checked-out source
+        shell: bash
+        run: test "$(git -C librustzcash rev-parse HEAD)" = "$LIBRUSTZCASH_REVISION"
+      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1
+        with:
+          toolchain: stable
+      - name: Check Python oracle and generated Rust fixture parity
+        working-directory: vectors
+        run: |
+          python3 -m unittest discover -s tests -p 'test_zip_0248*.py'
+          python3 -m zcash_test_vectors.zip_0248 -t rust | rustfmt --edition 2021 > "$RUNNER_TEMP/zip_0248.rs"
+          python3 -m zcash_test_vectors.zip_0248_zakura -t rust | rustfmt --edition 2021 > "$RUNNER_TEMP/zip_0248_zakura.rs"
+          cmp test-vectors/rust/zip_0248.rs "$RUNNER_TEMP/zip_0248.rs"
+          cmp test-vectors/rust/zip_0248_zakura.rs "$RUNNER_TEMP/zip_0248_zakura.rs"
+      - name: Compare live implementations and script enforcement
+        run: python3 vectors/scripts/zip248_interop/run.py --librustzcash "$GITHUB_WORKSPACE/librustzcash"
