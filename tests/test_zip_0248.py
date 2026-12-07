@@ -2,6 +2,7 @@
 
 import unittest
 import json
+import hashlib
 from pathlib import Path
 from unittest import mock
 
@@ -11,6 +12,11 @@ DATA = Path(vectors.__file__).parent / "zip_0248_data/signature_effects.txt"
 
 
 class Zip248VectorsTests(unittest.TestCase):
+    def test_assigned_version_group_id(self):
+        assigned = int.from_bytes(hashlib.sha256(b"zip248").digest()[:4], "big")
+        self.assertEqual(vectors.VERSION_GROUP_ID, assigned)
+        self.assertEqual(vectors.header()[4:8], bytes.fromhex("20a38787"))
+
     def test_fixed_expectations(self):
         generated = {
             f"{fixture}.{node}": digest.hex()

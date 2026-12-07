@@ -15,7 +15,7 @@ REFERENCE_HASHES = {
     "vectors.rs": "cacc9fea8b74e8e290ace9f78146e40795b18354d555d1bc4792671b3fc96145",
 }
 # Local NU8 fixture identifiers, not protocol assignments.
-VERSION_GROUP_ID = 0x6E755F38
+VERSION_GROUP_ID = 0x8787A320
 BRANCH_ID = 0xFFFFFFFB
 
 

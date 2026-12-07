@@ -29,7 +29,8 @@ The revisions do not have the same wire format. The adaptation follows
 `zcash/zips` revision `d9a4404fa35331f41c07dba34a0cd7aabad74dc2`.
 The adapter:
 
-- substitutes provisional version-group `0x6e755f38` and branch `0xfffffffb` IDs;
+- substitutes the assigned ZIP 248 version-group ID `0x8787A320` and local
+  test branch ID `0xfffffffb`;
 - moves lock time out of the common header and into transparent effecting data
   exactly when transparent inputs exist;
 - uses `ZTxIdHeadersH_v7` and `ZTxIdTranspaH_v7`.
