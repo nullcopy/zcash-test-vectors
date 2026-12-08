@@ -29,6 +29,7 @@ def manifest(source):
         if not (path / "Cargo.toml").is_file():
             raise ValueError(f"missing source crate: {path}")
     paths["INTEROPERABILITY_TEST"] = HARNESS / "interoperability.rs"
+    paths["OFFLINE_CORPUS_TEST"] = HARNESS / "offline_corpus.rs"
     for key, path in paths.items():
         template = template.replace(f"@{key}@", json.dumps(str(path), ensure_ascii=False))
     return template
@@ -36,7 +37,7 @@ def manifest(source):
 
 def check_fixture_parity(source):
     fixtures = source / "zcash_primitives/src/transaction/tests/data/zip_0248"
-    for name in ("zip_0248.rs", "zip_0248_zakura.rs"):
+    for name in ("zip_0248.rs",):
         if (fixtures / name).read_bytes() != (ROOT / "test-vectors/rust" / name).read_bytes():
             raise ValueError(f"{fixtures / name} differs from the companion fixture")
     if (fixtures / "signature_effects.txt").read_bytes() != (
@@ -50,10 +51,13 @@ def main():
     parser.add_argument("--librustzcash", type=Path, required=True,
                         help="source checkout to test; never fetched or replaced")
     parser.add_argument("--cargo", default="cargo", help="Cargo executable (Rust >= 1.97)")
+    parser.add_argument("--offline-corpus", action="store_true",
+                        help="check the assigned-NU8 corpus against current librustzcash APIs")
     args = parser.parse_args()
     source = args.librustzcash.resolve(strict=True)
     rendered = manifest(source)
-    check_fixture_parity(source)
+    if not args.offline_corpus:
+        check_fixture_parity(source)
     revision = subprocess.check_output(
         ["git", "-C", str(source), "rev-parse", "HEAD"], text=True,
     ).strip()
@@ -72,7 +76,11 @@ def main():
         (directory / "Cargo.toml").write_text(rendered)
         shutil.copyfile(HARNESS / "Cargo.lock", directory / "Cargo.lock")
         subprocess.run(
-            [args.cargo, "test", "--locked", "--manifest-path", str(directory / "Cargo.toml")],
+            [
+                args.cargo, "test", "--locked",
+                "--manifest-path", str(directory / "Cargo.toml"),
+                "--test", "offline_corpus" if args.offline_corpus else "interoperability",
+            ],
             env=env, cwd=ROOT, check=True,
         )
 

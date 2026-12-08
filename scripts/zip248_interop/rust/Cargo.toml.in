@@ -32,3 +32,11 @@ debug = 0
 [[test]]
 name = "interoperability"
 path = @INTEROPERABILITY_TEST@
+
+[[test]]
+name = "offline_corpus"
+path = @OFFLINE_CORPUS_TEST@
+
+[patch.crates-io]
+sapling-crypto = { git = "https://github.com/zcash/sapling-crypto", rev = "c870a25ab3323d4c113105f48be959dd7d142995" }
+orchard = { git = "https://github.com/zcash/orchard", rev = "413c112358751f77439410d5ecd69d665d48e777" }

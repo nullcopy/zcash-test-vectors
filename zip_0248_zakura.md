@@ -25,6 +25,39 @@ signature-context labels and all signature digests. Labels are semicolon-separat
 and correspond positionally to the digest list. Tests compare all fields with the
 checked-in JSON output.
 
+The standalone `offline_corpus` Rust target checks five adapted transactions
+and all 24 signature contexts against an explicitly selected librustzcash
+checkout. It checks byte and typed serialization, transaction identifiers,
+authorizing commitments, and signature digests:
+
+```sh
+python3 scripts/zip248_interop/run.py \
+  --librustzcash /path/to/librustzcash --offline-corpus
+```
+
+Its `scripts/zip248_interop/rust/assigned_nu8_corpus.rs` uses the assigned version
+group ID `0x8787A320` and NU8 branch ID `0x42E13092`. Regenerate it from
+`zcash-test-vectors` revision `9442c6032b8693671c531b20ecddf5bbbbf4c43b`:
+
+```sh
+PYTHONPATH=/path/to/zcash-test-vectors-at-9442c603 python3 - <<'PY' \
+  | rustfmt --edition 2021 > scripts/zip248_interop/rust/assigned_nu8_corpus.rs
+import sys
+from zcash_test_vectors import zip_0248_zakura
+
+zip_0248_zakura.BRANCH_ID = 0x42E13092
+sys.argv = ['regenerate', '-t', 'rust']
+zip_0248_zakura.main()
+PY
+```
+
+The corpus is derived from the reference material licensed and attributed in
+`zcash_test_vectors/zip_0248_data/zakura/`. It is stored entirely here; the
+offline target does not require Zakura fixtures in the librustzcash checkout.
+This target uses the fallible signature-hashing API in librustzcash revision
+`a3adcd1a63647de27115767414468d33c66c2877` and its descendants. It is selected
+separately from the live target, whose source pin and API checkpoint differ.
+
 The revisions do not have the same wire format. The adaptation follows
 `zcash/zips` revision `d9a4404fa35331f41c07dba34a0cd7aabad74dc2`.
 The adapter:
@@ -52,8 +85,9 @@ python3 scripts/zip248_interop/run.py --librustzcash /path/to/librustzcash
 The live Rust checks are maintained here under `scripts/zip248_interop/rust/`.
 The runner requires an explicit librustzcash source checkout; all four direct
 librustzcash crate dependencies use absolute paths into that checkout. It logs
-the source SHA and working-tree status and checks that its offline fixtures
-match this repository before running Cargo with the checked-in lockfile.
+the source SHA and working-tree status. The live target checks that the
+non-Zakura offline fixtures match this repository before running Cargo with
+the checked-in lockfile.
 There is no fallback to a published librustzcash crate. The workflow pins
 `zcash/librustzcash` commit `4e5043ddc84ddfa3c8dae5869f07883e8d0a344f`;
 select a new checkout explicitly when testing another implementation revision.
